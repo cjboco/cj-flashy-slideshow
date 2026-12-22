@@ -81,9 +81,14 @@ function computeClipInset(
 
 // Returns keyframe-compatible properties for either clip-path or mask
 function getRegionProps(
-	top: number, left: number, bW: number, bH: number,
-	containerW: number, containerH: number,
-	rounded: boolean, feathered: boolean,
+	top: number,
+	left: number,
+	bW: number,
+	bH: number,
+	containerW: number,
+	containerH: number,
+	rounded: boolean,
+	feathered: boolean,
 ): Record<string, string> {
 	if (feathered) {
 		const pos = `${left}px ${top}px`;
@@ -197,12 +202,52 @@ export function FlashySlideshow({
 	const opts = useMemo(() => {
 		const presetOverrides = preset ? applyPreset(preset, width, height) : {};
 		return resolveOptions(
-			{ preset, xBlocks, yBlocks, initialTileSize, delay, direction, style, translucent, randomize, randomness, pathSpeed, pathRotation, pathBlur, tileSpeed, tileRotation, tileBlur, tileExact, feather },
+			{
+				preset,
+				xBlocks,
+				yBlocks,
+				initialTileSize,
+				delay,
+				direction,
+				style,
+				translucent,
+				randomize,
+				randomness,
+				pathSpeed,
+				pathRotation,
+				pathBlur,
+				tileSpeed,
+				tileRotation,
+				tileBlur,
+				tileExact,
+				feather,
+			},
 			width,
 			height,
 			presetOverrides,
 		);
-	}, [preset, xBlocks, yBlocks, initialTileSize, delay, direction, style, translucent, randomize, randomness, pathSpeed, pathRotation, pathBlur, tileSpeed, tileRotation, tileBlur, tileExact, feather, width, height]);
+	}, [
+		preset,
+		xBlocks,
+		yBlocks,
+		initialTileSize,
+		delay,
+		direction,
+		style,
+		translucent,
+		randomize,
+		randomness,
+		pathSpeed,
+		pathRotation,
+		pathBlur,
+		tileSpeed,
+		tileRotation,
+		tileBlur,
+		tileExact,
+		feather,
+		width,
+		height,
+	]);
 
 	const blockW = Math.ceil(width / opts.xBlocks);
 	const blockH = Math.ceil(height / opts.yBlocks);
@@ -492,11 +537,8 @@ export function FlashySlideshow({
 				const tileOrigin =
 					p.tileRotation !== 0 ? { transformOrigin: `${p.originX}px ${p.originY}px` } : {};
 				const tileRotStart =
-					p.tileRotation !== 0
-						? { transform: `rotate(${p.tileRotation}deg)`, ...tileOrigin }
-						: {};
-				const tileRotEnd =
-					p.tileRotation !== 0 ? { transform: "rotate(0deg)", ...tileOrigin } : {};
+					p.tileRotation !== 0 ? { transform: `rotate(${p.tileRotation}deg)`, ...tileOrigin } : {};
+				const tileRotEnd = p.tileRotation !== 0 ? { transform: "rotate(0deg)", ...tileOrigin } : {};
 
 				const phase2Keyframes: Keyframe[] = feathered
 					? [
@@ -537,7 +579,10 @@ export function FlashySlideshow({
 							},
 						];
 
-				const phase2 = el.animate(phase2Keyframes, { duration: p.phase2Duration, fill: "forwards" });
+				const phase2 = el.animate(phase2Keyframes, {
+					duration: p.phase2Duration,
+					fill: "forwards",
+				});
 
 				phase2.onfinish = () => {
 					if (!state.mounted) return;

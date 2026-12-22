@@ -60,13 +60,13 @@ export function calculateWipeStaggerDelay(
 			progress = (x + y) / maxDiag;
 			break;
 		case "wipeTopRight":
-			progress = ((maxX - x) + y) / maxDiag;
+			progress = (maxX - x + y) / maxDiag;
 			break;
 		case "wipeBottomLeft":
 			progress = (x + (maxY - y)) / maxDiag;
 			break;
 		case "wipeBottomRight":
-			progress = ((maxX - x) + (maxY - y)) / maxDiag;
+			progress = (maxX - x + (maxY - y)) / maxDiag;
 			break;
 		default:
 			progress = 0;
@@ -152,11 +152,12 @@ export function createBlockData(
 	w: number,
 	h: number,
 ): BlockData {
-	const dir = opts.direction === "random"
-		? getRandomDirection()
-		: isWipeDirection(opts.currentDirection)
-			? getWipeFlightDirection(opts.currentDirection)
-			: opts.currentDirection;
+	const dir =
+		opts.direction === "random"
+			? getRandomDirection()
+			: isWipeDirection(opts.currentDirection)
+				? getWipeFlightDirection(opts.currentDirection)
+				: opts.currentDirection;
 	const { startTop, startLeft } = calculateStartPosition(
 		dir,
 		x,
@@ -224,7 +225,8 @@ export function resolveOptions(
 
 	xBlocks = typeof xBlocks !== "number" ? 3 : xBlocks < 1 ? 1 : xBlocks;
 	yBlocks = typeof yBlocks !== "number" ? 3 : yBlocks < 1 ? 1 : yBlocks;
-	initialTileSize = typeof initialTileSize !== "number" ? 5 : initialTileSize < 0 ? 0 : initialTileSize;
+	initialTileSize =
+		typeof initialTileSize !== "number" ? 5 : initialTileSize < 0 ? 0 : initialTileSize;
 
 	if (w > h && initialTileSize > w) initialTileSize = w;
 	else if (initialTileSize > h) initialTileSize = h;
@@ -242,9 +244,24 @@ export function resolveOptions(
 		translucent: typeof translucent !== "boolean" ? false : translucent,
 		randomize: typeof randomize !== "boolean" ? false : randomize,
 		randomness: typeof randomness !== "number" ? 50 : Math.max(0, Math.min(100, randomness)),
-		pathSpeed: initialTileSize === 0 && !isWipeDirection(currentDirection) ? 0 : (typeof pathSpeed !== "number" ? 650 : Math.max(100, Math.min(2500, pathSpeed))),
-		pathRotation: initialTileSize === 0 && !isWipeDirection(currentDirection) ? 0 : (typeof pathRotation !== "number" ? 0 : pathRotation),
-		pathBlur: initialTileSize === 0 && !isWipeDirection(currentDirection) ? 0 : (typeof pathBlur !== "number" ? 0 : Math.max(0, pathBlur)),
+		pathSpeed:
+			initialTileSize === 0 && !isWipeDirection(currentDirection)
+				? 0
+				: typeof pathSpeed !== "number"
+					? 650
+					: Math.max(100, Math.min(2500, pathSpeed)),
+		pathRotation:
+			initialTileSize === 0 && !isWipeDirection(currentDirection)
+				? 0
+				: typeof pathRotation !== "number"
+					? 0
+					: pathRotation,
+		pathBlur:
+			initialTileSize === 0 && !isWipeDirection(currentDirection)
+				? 0
+				: typeof pathBlur !== "number"
+					? 0
+					: Math.max(0, pathBlur),
 		tileSpeed: typeof tileSpeed !== "number" ? 650 : Math.max(100, Math.min(2500, tileSpeed)),
 		tileRotation: typeof tileRotation !== "number" ? 0 : tileRotation,
 		tileBlur: typeof tileBlur !== "number" ? 0 : Math.max(0, tileBlur),
