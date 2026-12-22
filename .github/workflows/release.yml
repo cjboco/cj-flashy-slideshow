@@ -2,57 +2,77 @@ name: Create Release
 
 on:
   push:
-    branches:
-      - master
-    paths:
-      - "package.json"
+    branches: [master]
+    paths: [package.json]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Package version to retry on master (without v)
+        required: true
+        type: string
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
+  publish-npm:
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 2
+          persist-credentials: false
 
-      - name: Check if version changed
+      - name: Check release version
         id: version
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
         run: |
           CURRENT=$(node -p "require('./package.json').version")
-          PREVIOUS=$(git show HEAD~1:package.json 2>/dev/null | node -p "JSON.parse(require('fs').readFileSync('/dev/stdin','utf8')).version" 2>/dev/null || echo "")
-          echo "current=$CURRENT" >> "$GITHUB_OUTPUT"
-          if [ "$CURRENT" != "$PREVIOUS" ]; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            if [ "$REQUESTED_VERSION" != "$CURRENT" ]; then
+              echo "::error::Requested version does not match package.json on master"
+              exit 1
+            fi
           else
-            echo "changed=false" >> "$GITHUB_OUTPUT"
+            PREVIOUS=$(git show HEAD~1:package.json | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).version")
+            if [ "$CURRENT" = "$PREVIOUS" ]; then
+              echo "Version unchanged, skipping release"
+              exit 0
+            fi
           fi
+          echo "version=$CURRENT" >> "$GITHUB_OUTPUT"
 
-      - name: Setup Node.js
-        if: steps.version.outputs.changed == 'true'
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
+        if: steps.version.outputs.version
         with:
-          node-version: 20
+          node-version: 24
           registry-url: https://registry.npmjs.org
+          package-manager-cache: false
 
-      - name: Install dependencies and build
-        if: steps.version.outputs.changed == 'true'
+      - name: Install dependencies
+        if: steps.version.outputs.version
         run: npm ci
 
-      - name: Publish to npm
-        if: steps.version.outputs.changed == 'true'
-        run: npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Build and publish to npm with provenance
+        if: steps.version.outputs.version
+        run: npm publish --provenance --access public
 
+  github-release:
+    needs: publish-npm
+    if: needs.publish-npm.outputs.version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
       - name: Create tag and release
-        if: steps.version.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          VERSION="v${{ steps.version.outputs.current }}"
-          git tag "$VERSION"
-          git push origin "$VERSION"
-          gh release create "$VERSION" --generate-notes
+          VERSION: ${{ needs.publish-npm.outputs.version }}
+        run: gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --generate-notes
